@@ -1,12 +1,13 @@
 {
-    "name": "jovian/venusian-glfw",
-    "description": "The 'glfw' stager for Venusian topside: staged windows on GLFW 3.4 through ext-glfw, on macOS and Linux.",
+    "name": "jovian/topside-glfw",
+    "description": "GLFW integration for Venusian Topside (A VenusianPHP Framework)",
+    "version": "0.11.6",
     "type": "library",
     "keywords": [
         "framework",
         "venusian",
         "topside",
-        "windows",
+        "window-stage",
         "glfw"
     ],
     "license": "MIT",
@@ -24,29 +25,31 @@
     "require": {
         "php": "~8.4.27||^8.5.12",
         "ext-glfw": "^0.11.1",
-        "venusian-surface/contracts": "^0.11.0",
-        "venusian-surface/engines": "^0.11.0",
-        "venusian-surface/nuts-and-bolts": "^0.11.0",
-        "venusian-surface/windows": "^0.11.0",
-        "venusian-voyager/nuts-and-bolts": "^0.11.0"
+        "venusian-surface/contracts": "^0.11.6",
+        "venusian-surface/drawing": "^0.11.6",
+        "venusian-surface/windowing": "^0.11.6",
+        "venusian-voyager/contracts": "^0.11.2",
+        "venusian-voyager/nuts-and-bolts": "^0.11.2"
     },
     "require-dev": {
         "pestphp/pest": "^4",
-        "venusian-voyager/vessel": "^0.11.0",
-        "venusian/topside": "^0.11.0"
+        "venusian/framework": "^0.11.2",
+        "venusian/topside": "^0.11.6"
     },
     "suggest": {
-        "ext-opengl": "The 'opengl' kind of surface.",
-        "ext-vulkan": "The 'vulkan' kind of surface."
+        "ext-appkit": "Takes the process out of the macOS Dock when the library goes offline.",
+        "ext-opengl": "Shows a pixel surface's frames through OpenGL, the default for window-stages.libraries.glfw.pixels.",
+        "ext-vulkan": "Shows a pixel surface's frames through Vulkan, and hands GLFW the Vulkan loader.",
+        "ext-parallel": "Lets GLFW sleep inside its own wait on an event loop instead of being polled; needs a ZTS PHP."
     },
     "autoload": {
         "psr-4": {
-            "Jovian\\Toolkits\\Glfw\\": "src/"
+            "Jovian\\WindowStages\\GLFW\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "Jovian\\Toolkits\\Glfw\\Tests\\": "tests/"
+            "Jovian\\WindowStages\\GLFW\\Tests\\": "tests/"
         }
     },
     "config": {
@@ -61,7 +64,7 @@
         },
         "venusian": {
             "providers": [
-                "Jovian\\Toolkits\\Glfw\\Providers\\VenusianGlfwServiceProvider"
+                "Jovian\\WindowStages\\GLFW\\Providers\\GLFWServiceProvider"
             ]
         }
     },

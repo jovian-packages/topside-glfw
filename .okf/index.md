@@ -2,10 +2,21 @@
 okf_version: "0.2"
 ---
 
-# jovian/venusian-glfw
+# jovian/topside-glfw
 
-* [Stager](architecture/stager.md) - the 'glfw' stager on topside's staged-window contracts: GlfwStager, GlfwWindow, the surface manager and GlfwSurface, the opengl and vulkan kinds, how each shows a frame and the place it lends, native's refusal, the provider and config.
+GLFW for `venusian/topside` 0.11: a window stager. This phase: the library is started and terminated through one bridge; no window is opened yet.
+
+Read this index first, open only concepts task needs. Every concept `status: draft` until human verifies.
+
+# Concepts
+
+* [Package](overview.md) - GLFW connection for venusian/topside 0.11 — identity, requires, classes, container binding, logging.
+* [Connecting](connecting.md) - bringOnline() and takeOffline(): what online means for GLFW, the process-wide mark, the Dock icon on macOS, what is logged.
 
 # Runbooks
 
-* [Testing](runbooks/testing.md) - what GLFW's own calls read back; one test file at a time; no window suite.
+* [Testing](runbooks/testing.md) - the unit suite against the real library, a throwaway composer file with path repositories, Pest on ZTS.
+
+# Log
+
+* [log.md](log.md)
