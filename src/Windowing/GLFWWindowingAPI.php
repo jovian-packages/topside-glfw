@@ -159,6 +159,36 @@ class GLFWWindowingAPI extends WindowingAPI
         });
     }
 
+    /**
+     * Has GLFW call the callables for the window's keys, typed characters, mouse buttons, cursor and
+     * scrolling; a null one stops that callback. GLFW calls each from inside its event processing.
+     *
+     * @return array{0: ?callable, 1: ?callable, 2: ?callable, 3: ?callable, 4: ?callable} the callables
+     *         set before, in the same order
+     */
+    public function listen(\GLFWwindow $window, ?callable $key, ?callable $char, ?callable $button, ?callable $cursor, ?callable $scroll): array
+    {
+        return [
+            glfwSetKeyCallback($window, $key),
+            glfwSetCharCallback($window, $char),
+            glfwSetMouseButtonCallback($window, $button),
+            glfwSetCursorPosCallback($window, $cursor),
+            glfwSetScrollCallback($window, $scroll),
+        ];
+    }
+
+    /**
+     * Where the cursor is, from the content area's upper-left corner, in GLFW's screen coordinates.
+     *
+     * @return array{0: float, 1: float}
+     */
+    public function cursor(\GLFWwindow $window): array
+    {
+        glfwGetCursorPos($window, $x, $y);
+
+        return [(float) $x, (float) $y];
+    }
+
     public function setTitle(\GLFWwindow $window, string $title): void
     {
         glfwSetWindowTitle($window, $title);

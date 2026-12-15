@@ -118,6 +118,28 @@ class GLFWWindow extends Window implements OutputsPixels
         return $results;
     }
 
+    /**
+     * Has GLFW call the callables for the staged window's keys, typed characters, mouse buttons, cursor
+     * and scrolling; null for each stops it.
+     *
+     * @return array{0: ?callable, 1: ?callable, 2: ?callable, 3: ?callable, 4: ?callable}|null the callables
+     *         set before, in the same order; null when the window is not staged
+     */
+    public function listen(?callable $key, ?callable $char, ?callable $button, ?callable $cursor, ?callable $scroll): ?array
+    {
+        return $this->window ? $this->api()->listen($this->window, $key, $char, $button, $cursor, $scroll) : null;
+    }
+
+    /**
+     * Where the cursor is over the staged window; null when it is not staged.
+     *
+     * @return array{0: float, 1: float}|null
+     */
+    public function cursor(): ?array
+    {
+        return $this->window ? $this->api()->cursor($this->window) : null;
+    }
+
     protected function applyTitle(string $title): void
     {
         if($this->window)
