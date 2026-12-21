@@ -1,7 +1,7 @@
 ---
 type: Package
 title: jovian/topside-glfw
-description: GLFW connection for venusian/topside 0.11 — identity, requires, classes, container binding, logging.
+description: GLFW connection for venusian/topside 0.12 — identity, requires, classes, container binding, logging.
 resource: composer.json
 tags: [glfw, window-stage, package]
 status: draft
@@ -25,7 +25,7 @@ sources:
 
 | Field | Value |
 |---|---|
-| Composer | `jovian/topside-glfw` **0.11.6**, alias `dev-main` → `0.11.x-dev` |
+| Composer | `jovian/topside-glfw` **0.12.0**, alias `dev-main` → `0.12.x-dev` |
 | PHP | `~8.4.27\|\|^8.5.12` |
 | Namespace | `Jovian\WindowStages\GLFW\` → `src/` |
 | Provider | `Providers\GLFWServiceProvider` (`extra.venusian.providers`) |
@@ -37,21 +37,23 @@ Split components only.[^composer]
 
 | Package | Why |
 |---|---|
-| `ext-glfw` ^0.11.1 | the GLFW bindings every call in `GLFWWindowingAPI` goes to |
-| `venusian-surface/contracts` ^0.11.6 | a `venusian/topside` component: the windowing and drawing contracts, value objects and states |
-| `venusian-surface/drawing` ^0.11.6 | a `venusian/topside` component: `PixelSurface`, `ShaderSurface` |
-| `venusian-surface/windowing` ^0.11.6 | a `venusian/topside` component: the base classes the bridge, its API, its windows and any sleeper extend |
-| `venusian-voyager/contracts` ^0.11.2 | a `venusian/framework` component: `FrameworkCore`, `LoopResource` |
-| `venusian-voyager/nuts-and-bolts` ^0.11.2 | a `venusian/framework` component: `ServiceProvider`, `device_os_family()` |
+| `ext-glfw` ^0.12.0 | the GLFW bindings every call in `GLFWWindowingAPI` goes to |
+| `ext-mbstring` | typed Unicode characters |
+| `venusian-surface/input` ^0.12.0 | the input driver manager |
+| `venusian-surface/contracts` ^0.12.0 | a `venusian/topside` component: the windowing and drawing contracts, value objects and states |
+| `venusian-surface/drawing` ^0.12.0 | a `venusian/topside` component: `PixelSurface`, `ShaderSurface` |
+| `venusian-surface/windowing` ^0.12.0 | a `venusian/topside` component: the base classes the bridge, its API, its windows and any sleeper extend |
+| `venusian-voyager/contracts` ^0.12.0 | a `venusian/framework` component: `FrameworkCore`, `LoopResource` |
+| `venusian-voyager/nuts-and-bolts` ^0.12.0 | a `venusian/framework` component: `ServiceProvider`, `device_os_family()` |
 
-The `venusian-surface/*` floor is 0.11.6: the components published before it hold other classes under the same names.
+The `venusian-surface/*` floor is 0.12.0: the components published before it hold other classes under the same names.
 
 # Classes
 
 | Class | Role |
 |---|---|
 | `Windowing\GLFWWindowBridge` | extends `Surface\Windowing\WindowingLibraryConnectionBridge`; `bringOnline()` / `takeOffline()` |
-| `Windowing\GLFWWindowingAPI` | extends `Surface\Windowing\WindowingAPI`; the only class that calls GLFW |
+| `Windowing\GLFWWindowingAPI` | extends `Surface\Windowing\WindowingAPI`; wraps native window and event calls |
 | `Providers\GLFWServiceProvider` | merges and publishes the config, binds the bridge |
 | `Actions\macOS\RemoveDockIcon` | takes the process out of the Dock on a Mac with ext-appkit loaded |
 | `Windowing\GLFWWindow` | a staged window; implements `OutputsPixels`, shows a pixel surface's frames through its `PixelOutput`, hears GLFW's close request, reads focus, sets the title |
@@ -85,11 +87,11 @@ The `venusian-surface/*` floor is 0.11.6: the components published before it hol
 
 # Errors
 
-The bridge throws nothing of its own: `bringOnline()` and `takeOffline()` answer `bool`.[^bridge] A `false` is logged as a warning through the application's `log` service; what each one carries: [connecting](/connecting.md).
+The bridge throws nothing of its own: `bringOnline()` and `takeOffline()` answer `bool`.[^bridge] A `false` is logged as a warning through the application's `log` service; what each one carries: [connecting](connecting.md).
 
 # Related
 
-* [connecting](/connecting.md) · [testing](/runbooks/testing.md)
+* [connecting](connecting.md) · [testing](runbooks/testing.md)
 
 [^composer]: Package manifest
 [^bridge]: GLFWWindowBridge

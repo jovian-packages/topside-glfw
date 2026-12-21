@@ -38,7 +38,7 @@ Read only while the bridge is online: GLFW notices a controller come and go only
 
 # Tested
 
-`GLFWInputTest` opens one window. On the Mac it sends key and mouse `NSEvent`s into GLFW's own window through ext-appkit; on Linux it calls the callbacks GLFW holds for the window, after taking them back from GLFW. It reads the state and mail, scrolling, release, and text with entry off. A refusal and the controller path open none. 3 passed on the Mac, fnk (Wayland, after ext-glfw was rebuilt there) and gamingpc (X11), 2026-12-14.[^test]
+`GLFWInputTest` stages one window and drives the registered GLFW callbacks for keys, text, pointer buttons and scrolling. It verifies the resulting Topside state and mail, including text entry being switched off and callbacks being removed. The other cases open no windows. They cover the refusal of machine-wide keyboard input and compare controller IDs with devices GLFW can read.[^test]
 
 [^driver]: GLFWInput
 [^window]: GLFWWindow

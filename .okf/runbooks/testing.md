@@ -1,43 +1,48 @@
 ---
 type: Runbook
 title: Testing
-description: The unit suite against the real GLFW library, installed through a throwaway composer file beside local topside and framework copies.
+description: Verify GLFW lifecycle, loop resources, input and surface presentation in separate PHP processes.
 tags: [testing, pest, glfw]
 status: draft
-generated: { by: claude-opus/5.5, at: 2026-12-10T22:30:00Z }
-sources:
-  - id: tests
-    resource: tests/Unit/GLFWWindowBridgeTest.php
-    title: bridge tests
-  - id: api-tests
-    resource: tests/Unit/GLFWWindowingAPITest.php
-    title: API tests
-  - id: composer
-    resource: composer.json
-    title: Package manifest
+generated: { by: codex, at: 2026-12-21T18:16:33+00:00 }
 ---
 
-# Rule
+# Setup
 
-No fake library: the suite calls GLFW through `ext-glfw`, in a session that can show windows. Each test terminates GLFW afterwards, so the next one starts with it stopped.[^tests]
+Use a graphical session with GLFW 3.4. Load mbstring and the 0.12 series of glfw, posi, opengl and vulkan. The standalone loop needs epoll on Linux or kqueue on macOS for its descriptor. Load parallel on ZTS to exercise thread wakeups. The five sleeper tests skip on NTS.
 
-The bridge is built with a bare `Voyager\Core\RenderedInstance` holding a config `Repository` and a logger that keeps what it is given, so a test reads back the warning a failed call logged.
+Start in the package root. Use a fresh workbench for each PHP version. Keep the published Composer constraints intact.
 
-# Run
+```bash
+workbench="$(mktemp -d)"
+cp -R composer.json src config tests "$workbench/"
+cd "$workbench"
+composer update --prefer-stable --no-interaction --no-progress
+composer check-platform-reqs
+```
 
-`composer.json` keeps no path repository. While topside's `Surface\Windowing` classes are unreleased:
+# Window-free checks
 
-* Write `composer.run.json`: `composer.json` with the `venusian*` and `ext-*` constraints set to `*`, plus path repositories `../../venusian/topside` and `../../venusian/framework`.
-* `COMPOSER=composer.run.json composer install` through the PHP that has `ext-glfw`.
-* `zhp vendor/bin/pest tests/Unit` (10 passed on Homebrew PHP 8.4 ZTS, macOS, 2026-12-09).
-* `tests/Unit/GLFWWindowTest.php` and `tests/Unit/GLFWBorderlessWindowTest.php` each open one real window in the whole file: the first stages a bordered, resizable window, the second stages one with neither borders nor edges to drag; every other test in them is refused before a window is made. Run each alone, once; on the Mac only with Angel's go-ahead. Both passed on x86_64 Ubuntu 24.04, X11, PHP 8.4 ZTS, 2026-12-10.
-* `tests/Feature/GLFWDrawingSurfaceTest.php` opens one real window in the whole file: one test stages an `opengl` window and checks its client API, handle and size, then closes it; two refusals open none. Run it alone, once, on a Linux machine; on the Mac only with Angel's go-ahead (3 passed on x86_64 Ubuntu 24.04, X11, PHP 8.4 ZTS).
-* After: delete `vendor/`, `composer.run.json` and its lock file.
+These files initialize the real library and exercise the event loop without staging a window.
 
-# Related
+```bash
+php -d memory_limit=128M vendor/bin/pest --ci tests/Unit/GLFWWindowingAPITest.php tests/Unit/GLFWWindowBridgeTest.php tests/Unit/GLFWLoopResourceTest.php
+```
 
-* [overview](/overview.md) · [connecting](/connecting.md)
+# Window checks
 
-[^tests]: bridge tests
-[^api-tests]: API tests
-[^composer]: Package manifest
+Get Angel's go-ahead before opening windows on the Mac. Run each file alone, once. Each stages one real window. The OpenGL and Vulkan tests read back full and partial frames, resize the window and check detachment. Use a Vulkan driver that supports window presentation.
+
+```bash
+for file in tests/Unit/GLFWWindowTest.php tests/Unit/GLFWBorderlessWindowTest.php tests/Feature/*Test.php; do
+    php -d memory_limit=128M vendor/bin/pest --ci --fail-on-skipped "$file" || break
+done
+```
+
+Discard the temporary copy after testing.
+
+# CI
+
+[tests.yml](../../.github/workflows/tests.yml) runs PHP 8.4, 8.5 and 8.6 on Ubuntu 24.04. It builds GLFW 3.4, installs the Vulkan headers required by the extension and checks all five native modules before Composer. Each test file runs under Xvfb with Mesa. The OpenGL repository is named `open-gl` and its module is `opengl`.
+
+Each job checks for an exact successful default-branch push on pushes to main. An inconclusive lookup runs fresh tests. Manual runs and pull requests run the full suite. Branch-only push triggers exclude tags.

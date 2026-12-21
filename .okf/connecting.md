@@ -32,7 +32,7 @@ GLFW has no call that says whether it is running. `isInitialized()` clears the e
 
 # Offline
 
-`takeOffline()`:[^bridge] `terminate()` → `glfwTerminate()`, which also closes every window GLFW still has; `true` → online mark cleared, `RemoveDockIcon` runs. A second `glfwTerminate()` does nothing.
+`takeOffline()` refuses while a window is staged. Otherwise it releases the sleeper and calls `terminate()`.[^bridge] `terminate()` → `glfwTerminate()`, which also closes every window GLFW still has; `true` → online mark cleared, `RemoveDockIcon` runs. A second `glfwTerminate()` does nothing.
 
 `glfwInit()` works again after `glfwTerminate()`: online → offline → online works.[^tests]
 
@@ -53,11 +53,12 @@ GLFW is started once for the whole process. Whether it is online is kept by `Win
 | Call | When it answers `false` | Context |
 |---|---|---|
 | `bringOnline()` | `glfwInit()` failed | `reason` |
+| `takeOffline()` | A window is still staged | none |
 | `takeOffline()` | GLFW still running after `terminate()` | `reason` |
 
 # Related
 
-* [overview](/overview.md)
+* [overview](overview.md)
 
 [^bridge]: GLFWWindowBridge
 [^api]: GLFWWindowingAPI

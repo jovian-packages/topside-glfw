@@ -1,5 +1,11 @@
 # jovian/topside-glfw Update Log
 
+## 2026-12-21
+
+* Added three Ubuntu jobs with GLFW 3.4, Xvfb and software OpenGL and Vulkan. Controller coverage now follows the devices GLFW reports. On macOS PHP 8.4 NTS, 29 tests passed with 163 assertions and five thread cases skipped. The window-free files passed on 8.5 and 8.6 NTS too. See [testing](runbooks/testing.md).
+
+* **0.12.0**: promoted to topside's 0.12 line: every requirement and the branch alias at 0.12, Pest 5, CI on the 0.12.x branches. The wake tests in `GLFWLoopResourceTest` assert that the loop heard the pipe, not how long it took.
+
 ## 2026-12-14
 * **Input**: `GLFWInput`, topside's `glfw` input driver: a staged window's callbacks for keys (named from the platform's key code), text and the mouse, and game controllers read while GLFW is online. Requires `venusian-surface/input`. `GLFWInputTest` passed on the Mac, fnk and gamingpc. [input](/input.md)
 * **Presenting**: `GLFWWindow` implements `OutputsPixels` (design `designs/presenting.md` step 7 in venusian/topside). GLFW has no call that takes pixels, so a window staged for a `PixelSurface` is made for a graphics API by the new `pixels` setting and shows frames through it: `OpenGLPixelOutput` or `VulkanPixelOutput`. The surface is told `ARGB8888`. [overview](/overview.md)

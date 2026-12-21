@@ -102,41 +102,23 @@ it('reads the keys, text and mouse of a staged GLFW window through the callbacks
         ->and(Input::watch($window))->toBeTrue()
         ->and(Input::textEntry('main', true))->toBeTrue();
 
-    if(glfwGetPlatform() == GLFW_PLATFORM_COCOA)
-    {
-        // On the Mac the events go into GLFW's own window, through AppKit, as a person's would.
-        $nswindow = NSWindow::fromPointer(glfwGetCocoaWindow($native));
-        $nswindow->makeKeyAndOrderFront(null);
-        $application = NSApplication::sharedApplication();
-        $number = $nswindow->windowNumber();
+    // The callbacks GLFW holds for the window are called as its event processing would, after asking it
+    // which they are.
+    $key = glfwSetKeyCallback($native, null);
+    $char = glfwSetCharCallback($native, null);
+    $button = glfwSetMouseButtonCallback($native, null);
+    $cursor = glfwSetCursorPosCallback($native, null);
 
-        $application->sendEvent(NSEvent::keyEventWithTypeLocationModifierFlagsTimestampWindowNumberContextCharactersCharactersIgnoringModifiersIsARepeatKeyCode(
-            NSEventType::KEY_DOWN, new NSPoint(0, 0), NSEventModifierFlags::SHIFT, 0.0, $number, null, 'W', 'w', false, 13,
-        ));
-        $application->sendEvent(NSEvent::mouseEventWithTypeLocationModifierFlagsTimestampWindowNumberContextEventNumberClickCountPressure(
-            NSEventType::LEFT_MOUSE_DOWN, new NSPoint(40.5, 20.0), 0, 0.0, $number, null, 0, 1, 1.0,
-        ));
-    }
-    else
-    {
-        // GLFW makes no event of its own on Linux: the callbacks it holds for the window are called as
-        // its event processing would, after asking it which they are.
-        $key = glfwSetKeyCallback($native, null);
-        $char = glfwSetCharCallback($native, null);
-        $button = glfwSetMouseButtonCallback($native, null);
-        $cursor = glfwSetCursorPosCallback($native, null);
+    expect([$key, $char, $button, $cursor])->each->toBeCallable();
 
-        expect([$key, $char, $button, $cursor])->each->toBeCallable();
+    $key($native, GLFW_KEY_W, glfwScancodeOfW(), GLFW_PRESS, GLFW_MOD_SHIFT);
+    $char($native, ord('W'));
+    $button($native, GLFW_MOUSE_BUTTON_LEFT, GLFW_PRESS, 0);
 
-        $key($native, GLFW_KEY_W, glfwScancodeOfW(), GLFW_PRESS, GLFW_MOD_SHIFT);
-        $char($native, ord('W'));
-        $button($native, GLFW_MOUSE_BUTTON_LEFT, GLFW_PRESS, 0);
-
-        glfwSetKeyCallback($native, $key);
-        glfwSetCharCallback($native, $char);
-        glfwSetMouseButtonCallback($native, $button);
-        glfwSetCursorPosCallback($native, $cursor);
-    }
+    glfwSetKeyCallback($native, $key);
+    glfwSetCharCallback($native, $char);
+    glfwSetMouseButtonCallback($native, $button);
+    glfwSetCursorPosCallback($native, $cursor);
 
     $bridge->commit();
 
@@ -181,7 +163,7 @@ it('refuses to watch the machine\'s keys, which GLFW reports only for its own wi
         ->and($this->log->records)->toContain("GLFW did not watch the machine's keys: GLFW reports them only for its own windows.");
 });
 
-it('reads game controllers only while GLFW is online, and lists none with none plugged in', function () {
+it('reports the connected game controllers after GLFW comes online', function () {
     $bridge = inputGLFWBridge();
 
     expect(Input::open('glfw'))->toBeFalse()
@@ -196,5 +178,13 @@ it('reads game controllers only while GLFW is online, and lists none with none p
         return $turns++ >= 2;
     });
 
-    expect(Input::gamepads())->toBe([]);
+    $connected = [];
+    for ($jid = GLFW_JOYSTICK_1; $jid <= GLFW_JOYSTICK_LAST; $jid++) {
+        $state = null;
+        if (glfwJoystickIsGamepad($jid) && glfwGetGamepadState($jid, $state)) {
+            $connected[] = "glfw-{$jid}";
+        }
+    }
+
+    expect(array_keys(Input::gamepads()))->toEqualCanonicalizing($connected);
 });

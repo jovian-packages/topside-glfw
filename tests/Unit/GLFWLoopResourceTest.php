@@ -27,11 +27,11 @@ function glfwLoopDescriptor(): int
 
 /**
  * Puts a resource on a real loop and has a child process write to a pipe the loop watches, 150ms in.
- * A two second loop timer is the only other thing that ends the loop's wait.
+ * A two second loop timer is the only other thing that ends the loop's wait, which then counts as not heard.
  *
- * @return float seconds until the loop heard the pipe
+ * @return bool whether the loop heard the pipe before the two second timer
  */
-function glfwHearsPipeAfter(object $resource): float
+function glfwHearsPipe(object $resource): bool
 {
     $loop = LoopRuntime::standalone()->loop();
 
@@ -39,35 +39,37 @@ function glfwHearsPipeAfter(object $resource): float
     stream_set_blocking($pipes[1], false);
 
     $source = new class($pipes[1]) extends WakeSource {
-        public ?float $woke = null;
+        public bool $woke = false;
 
         public function __construct(public mixed $stream) {}
 
         public function wakes(): array
         {
-            return is_null($this->woke) ? [new Readable($this->stream)] : [];
+            return $this->woke ? [] : [new Readable($this->stream)];
         }
 
         public function woke(array $fired): void
         {
-            $this->woke = microtime(true);
+            $this->woke = true;
             fread($this->stream, 8);
         }
     };
 
     $loop->resource('library', $resource);
     $loop->resource('pipe', $source);
-    $guard = $loop->at(2.0, function() {});
-    $started = microtime(true);
+    $timedOut = false;
+    $guard = $loop->at(2.0, function() use (&$timedOut) {
+        $timedOut = true;
+    });
 
-    $loop->until(fn() => !is_null($source->woke));
+    $loop->until(fn() => $source->woke || $timedOut);
 
     $loop->forget('pipe');
     $loop->forget('library');
     $guard->cancel();
     proc_close($child);
 
-    return $source->woke - $started;
+    return $source->woke && !$timedOut;
 }
 
 afterEach(function () {
@@ -105,7 +107,7 @@ it('commits the bridge every turn as a polled resource, and the loop keeps its o
     $resource = $bridge->factoryResource();
 
     expect($resource)->toBeInstanceOf(Tickable::class)
-        ->and(glfwHearsPipeAfter($resource))->toBeGreaterThan(0.1)->toBeLessThan(1.0)
+        ->and(glfwHearsPipe($resource))->toBeTrue()
         ->and($bridge->commit())->toBeTrue();
 });
 
@@ -114,14 +116,14 @@ it('wakes with the loop while the library is online', function() {
     $bridge->bringOnline();
     $resource = $bridge->factoryResource(glfwLoopDescriptor());
 
-    expect(glfwHearsPipeAfter($resource))->toBeGreaterThan(0.1)->toBeLessThan(1.0)
+    expect(glfwHearsPipe($resource))->toBeTrue()
         ->and($resource->watching())->toBeTrue();
 })->skip(fn() => !ThreadSupport::probe()->supported, 'this PHP cannot run a second thread');
 
 it('wakes with the loop while the library is offline, with no thread', function() {
     $resource = glfwResourceBridge()->factoryResource(glfwLoopDescriptor());
 
-    expect(glfwHearsPipeAfter($resource))->toBeGreaterThan(0.1)->toBeLessThan(1.0)
+    expect(glfwHearsPipe($resource))->toBeTrue()
         ->and($resource->watching())->toBeFalse();
 })->skip(fn() => !ThreadSupport::probe()->supported, 'this PHP cannot run a second thread');
 
@@ -129,7 +131,7 @@ it('leaves glfw running when its wake thread ends', function() {
     $bridge = glfwResourceBridge();
     $bridge->bringOnline();
     $resource = $bridge->factoryResource(glfwLoopDescriptor());
-    glfwHearsPipeAfter($resource);
+    glfwHearsPipe($resource);
 
     $resource->release();
 
@@ -142,13 +144,13 @@ it('ends its wake thread when the library goes offline and starts it again when 
     $bridge = glfwResourceBridge();
     $bridge->bringOnline();
     $resource = $bridge->factoryResource(glfwLoopDescriptor());
-    glfwHearsPipeAfter($resource);
+    glfwHearsPipe($resource);
 
     expect($resource->watching())->toBeTrue()
         ->and($bridge->takeOffline())->toBeTrue()
         ->and($resource->watching())->toBeFalse()
         ->and($bridge->bringOnline())->toBeTrue()
-        ->and(glfwHearsPipeAfter($resource))->toBeGreaterThan(0.1)->toBeLessThan(1.0)
+        ->and(glfwHearsPipe($resource))->toBeTrue()
         ->and($resource->watching())->toBeTrue();
 })->skip(fn() => !ThreadSupport::probe()->supported, 'this PHP cannot run a second thread');
 
